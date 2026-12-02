@@ -34,6 +34,7 @@ import { normalizeRotation } from '../shared/frameRotation.ts'
 import type { CommentAnchorInput } from '../shared/comments.ts'
 import type { LocaleConfig } from '../shared/locales.ts'
 import { FIRST_CANVAS_PATH, SIGNUP_PARAM, parseSignupMethod } from '../shared/firstCanvas.ts'
+import { openLocalSession } from './desktopLocalSession.ts'
 import { localAgentRouter, handleLocalAgentMcp, wake as wakeUserWork } from './localAgent.ts'
 import { handleGeminiCloudMcp } from './geminiCloudMcp.ts'
 import { geminiCloudWorkerFor } from './geminiCloudRuns.ts'
@@ -836,6 +837,16 @@ declare global {
    the gate looks at that session (shared/desktopConnect.ts) */
 app.get('/api/integrations/:provider/callback', relayDesktopCallback)
 app.use('/api/live-activities', logLiveActivityRequests)
+/* The Mac app opens on its library with no sign-in form (Apple 5.1.1(v)):
+   this machine, and only this machine, gets a session for the library's owner */
+app.post('/api/desktop/local-session', async (req, res, next) => {
+  if (!fromThisMachine(req)) return res.sendStatus(404)
+  try {
+    res.set('Cache-Control', 'no-store').set('Set-Cookie', await openLocalSession()).json({ ok: true })
+  } catch (err) {
+    next(err)
+  }
+})
 app.use('/api', async (req, res, next) => {
   if (env.DIAGRAMLY_PRODUCT === 'diagramly' && !diagramlyApiAvailable(req.path)) {
     return res.status(404).json({ error: 'This feature is not part of Diagramly Desktop.' })
