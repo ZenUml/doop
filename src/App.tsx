@@ -56,7 +56,22 @@ function reportProviderSignup() {
 export function App() {
   const [route, setRoute] = useState(location.pathname + location.search)
   const path = route.split('?')[0]!
-  const { data: session, isPending } = authClient.useSession()
+  const { data: session, isPending, refetch } = authClient.useSession()
+  /* The Mac app has no sign-in form to put in front of its own library
+     (Apple 5.1.1(v)): its local server signs this machine in as the library's
+     owner. The page stays blank until that answers, so the form never
+     flashes; if it refuses, the form is the fallback. */
+  const [localSignIn, setLocalSignIn] = useState<'waiting' | 'done'>('waiting')
+  const localSignInStarted = useRef(false)
+  const wantsLocalSignIn = isDesktopShell() && isDiagramly()
+  useEffect(() => {
+    if (isPending || session || !wantsLocalSignIn || localSignInStarted.current) return
+    localSignInStarted.current = true
+    fetch('/api/desktop/local-session', { method: 'POST' })
+      .then((res) => (res.ok ? refetch() : undefined))
+      .catch(() => undefined)
+      .finally(() => setLocalSignIn('done'))
+  }, [isPending, session, wantsLocalSignIn, refetch])
   useResumeMcpOAuth(!isPending && !!session)
   /* a signed-out guest on a share link asked for the sign-in form */
   const [guestAuth, setGuestAuth] = useState<'signin' | 'signup' | null>(null)
@@ -186,6 +201,7 @@ export function App() {
      a separate service (see server/marketing.ts) that owns `/` for
      visitors; share links (/c/…) and interrupted MCP OAuth redirects keep
      their URL so the deep link / resume logic survives the sign-in. */
+  if (!session && wantsLocalSignIn && localSignIn === 'waiting') return <div className="auth-page" />
   if (!session)
     return (
       <>
