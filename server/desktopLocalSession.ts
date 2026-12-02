@@ -23,7 +23,8 @@ function serialize(name: string, value: string, a: Record<string, unknown>): str
   if (typeof a.maxAge === 'number') parts.push(`Max-Age=${a.maxAge}`)
   if (a.httpOnly) parts.push('HttpOnly')
   if (a.secure) parts.push('Secure')
-  if (typeof a.sameSite === 'string') parts.push(`SameSite=${a.sameSite[0]!.toUpperCase()}${a.sameSite.slice(1).toLowerCase()}`)
+  if (typeof a.sameSite === 'string')
+    parts.push(`SameSite=${a.sameSite[0]!.toUpperCase()}${a.sameSite.slice(1).toLowerCase()}`)
   return parts.join('; ')
 }
 
@@ -38,5 +39,9 @@ export async function openLocalSession(): Promise<string> {
   const userId = owner?.id ?? (await ctx.internalAdapter.createUser({ ...LOCAL_OWNER, emailVerified: true })).id
   const session = await ctx.internalAdapter.createSession(userId)
   const cookie = ctx.authCookies.sessionToken
-  return serialize(cookie.name, signedCookieValue(session.token, ctx.secret), cookie.attributes as Record<string, unknown>)
+  return serialize(
+    cookie.name,
+    signedCookieValue(session.token, ctx.secret),
+    cookie.attributes as Record<string, unknown>,
+  )
 }

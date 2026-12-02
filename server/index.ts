@@ -842,7 +842,10 @@ app.use('/api/live-activities', logLiveActivityRequests)
 app.post('/api/desktop/local-session', async (req, res, next) => {
   if (!fromThisMachine(req)) return res.sendStatus(404)
   try {
-    res.set('Cache-Control', 'no-store').set('Set-Cookie', await openLocalSession()).json({ ok: true })
+    res
+      .set('Cache-Control', 'no-store')
+      .set('Set-Cookie', await openLocalSession())
+      .json({ ok: true })
   } catch (err) {
     next(err)
   }
